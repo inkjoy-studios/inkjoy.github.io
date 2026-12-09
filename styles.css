@@ -61,6 +61,7 @@ img { max-width: 100%; height: auto; display: block; }
 .gallery.art .wide { grid-column: 1 / -1; }
 .gallery.art img { object-fit: contain; max-height: 260px; padding: 8px; }
 .gallery.art .wide img { max-height: none; padding: 0; }
+.gallery.art .on-light img { background: var(--paper); }
 .gallery.art span { display: block; margin-top: 6px; opacity: .85; }
 
 .site-footer { width: min(1040px, 100% - 32px); margin: 0 auto; padding: 16px 0 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: .9rem; border-top: 1px solid #3a2f2a; }
