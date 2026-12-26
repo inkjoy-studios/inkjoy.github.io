@@ -4,7 +4,7 @@
   const measurementId = 'G-EQNK329GT4';
   const storageKey = 'inkjoy_analytics_consent';
   const maxAge = 180 * 24 * 60 * 60 * 1000;
-  const analyticsPage = document.body.hasAttribute('data-analytics-page');
+  const allowedSources = new Set(['tiktok', 'instagram', 'youtube', 'facebook']);
   let tagLoaded = false;
 
   function savedChoice() {
@@ -27,10 +27,12 @@
   }
 
   function loadAnalytics() {
-    if (!analyticsPage || savedChoice() !== 'allow') return;
+    if (savedChoice() !== 'allow') return;
     window['ga-disable-' + measurementId] = false;
-    const source = window.inkjoyAnalyticsSource;
-    const pageLocation = new URL('/links/', location.origin);
+    const requested = new URLSearchParams(location.search).get('utm_source');
+    const source = window.inkjoyAnalyticsSource || (allowedSources.has(requested) ? requested : null);
+    const paths = new Set(['/', '/links/', '/imprint.html', '/privacy.html', '/press/']);
+    const pageLocation = new URL(paths.has(location.pathname) ? location.pathname : '/', location.origin);
     if (source) {
       pageLocation.searchParams.set('utm_source', source);
       pageLocation.searchParams.set('utm_medium', 'social');
@@ -77,15 +79,28 @@
   }
 
   const panel = document.createElement('section');
+  const german = navigator.language.toLowerCase().startsWith('de');
   panel.className = 'consent-panel';
-  panel.setAttribute('aria-label', 'Analytics preferences / Statistik-Einstellungen');
-  panel.innerHTML = '<strong>Analytics / Statistik</strong><p>May we use Google Analytics to understand visits to this link page? Google may process data outside the EU. <a href="/privacy.html">Privacy details</a>.</p><p>Dürfen wir Google Analytics für diese Linkseite verwenden? Google kann Daten außerhalb der EU verarbeiten. <a href="/privacy.html">Datenschutzhinweise</a>.</p><div class="consent-actions"><button type="button" data-choice="allow">Allow / Zustimmen</button><button type="button" data-choice="decline">Decline / Ablehnen</button></div>';
+  panel.lang = german ? 'de' : 'en';
+  panel.setAttribute('aria-label', german ? 'Statistik-Einstellungen' : 'Analytics preferences');
+  panel.innerHTML = german
+    ? '<strong>Hilf mir zu verstehen, wo Spieler Vertical Quest entdecken</strong><p>Dürfen wir Google-Analytics-Cookies für Besuche und Steam-Klicks verwenden? Google kann Daten außerhalb der EU verarbeiten. Du kannst deine Wahl jederzeit ändern. <a href="/privacy.html">Datenschutz</a>.</p><div class="consent-actions"><button type="button" data-choice="allow">Statistik erlauben</button><button type="button" data-choice="decline">Ablehnen</button></div>'
+    : '<strong>Help me understand where players find Vertical Quest</strong><p>May we use Google Analytics cookies to measure visits and Steam clicks? Google may process data outside the EU. You can change your choice anytime. <a href="/privacy.html">Privacy details</a>.</p><div class="consent-actions"><button type="button" data-choice="allow">Allow analytics</button><button type="button" data-choice="decline">Decline analytics</button></div>';
   panel.hidden = true;
   document.body.appendChild(panel);
+  const footer = document.querySelector('.site-footer');
+  if (footer && !footer.querySelector('[data-open-analytics-settings]')) {
+    const settings = document.createElement('button');
+    settings.className = 'privacy-settings';
+    settings.type = 'button';
+    settings.dataset.openAnalyticsSettings = '';
+    settings.textContent = 'Analytics settings / Statistik-Einstellungen';
+    footer.appendChild(settings);
+  }
   panel.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => choose(button.dataset.choice)));
   document.querySelectorAll('[data-open-analytics-settings]').forEach(button => button.addEventListener('click', () => { panel.hidden = false; panel.querySelector('button').focus(); }));
   const choice = savedChoice();
-  if (analyticsPage && !choice) panel.hidden = false;
+  if (!choice) panel.hidden = false;
   if (choice === 'allow') loadAnalytics();
   const steam = document.getElementById('steam-link');
   if (steam) steam.addEventListener('click', () => {
